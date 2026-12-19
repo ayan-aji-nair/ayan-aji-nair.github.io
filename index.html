@@ -126,6 +126,55 @@ body{overflow-x:hidden}
 #ayan-paper-navigation-v37c .stack-arrow .menu-action{color:#6c6c6c}
 #ayan-paper-navigation-v37c .stack-arrow:hover .menu-action{color:#444}
 
+
+    /* Seamless sheets: never draw an outline on a flat or sliding page. */
+    #ayan-paper-navigation-v37c .folio-scroll .folio-sheet{border:0!important}
+    #ayan-paper-navigation-v37c .folio-scroll:not(.is-open) .folio-sheet{
+      box-shadow:none!important;background:var(--paper)
+    }
+    #ayan-paper-navigation-v37c .folio-scroll .folio-sheet::after{
+      content:"";position:absolute;inset:0;pointer-events:none;
+      z-index:10;border:1px solid #bcbcbc80;opacity:0;
+      transition:opacity 100ms ease-out
+    }
+    #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet::after{
+      opacity:.9;transition:opacity 160ms ease-out 70ms
+    }
+    #ayan-paper-navigation-v37c .folio-stage.stack-animating .folio-sheet{
+      transition:box-shadow 150ms ease-out!important
+    }
+    /* The edge disappears in the first part of unfolding, not after landing. */
+    #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet.is-unfolding{
+      box-shadow:none!important;transition:box-shadow 110ms ease-out!important
+    }
+    #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet.is-unfolding::after{
+      opacity:0;transition:opacity 110ms ease-out
+    }
+    #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet.is-unfolding .sheet-picker span{
+      opacity:0;transition:opacity 110ms ease-out
+    }
+    #ayan-paper-navigation-v37c .folio-stage.is-closing::before{
+      opacity:0;transition:opacity 190ms ease-out
+    }
+    /* Fade the desk surface along with the paper instead of leaving a frame
+       above/below the selected page until the animation is over. */
+    #ayan-paper-navigation-v37c .folio-footer,
+    #ayan-paper-navigation-v37c .folio-stage.is-open .folio-footer{
+      background:var(--paper);transition:none
+    }
+    #ayan-paper-navigation-v37c .folio-footer::before{
+      content:"";position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(180deg,#dedede00,#d9d9d9 55%);
+      opacity:0;transition:opacity 180ms ease-out
+    }
+    #ayan-paper-navigation-v37c .folio-stage.is-open:not(.is-closing) .folio-footer::before{opacity:1}
+    #ayan-paper-navigation-v37c .social-row{position:relative;z-index:1}
+    @media(prefers-reduced-motion:reduce){
+      #ayan-paper-navigation-v37c .folio-scroll .folio-sheet::after,
+      #ayan-paper-navigation-v37c .folio-stage.stack-animating .folio-sheet,
+      #ayan-paper-navigation-v37c .folio-stage.is-closing::before,
+      #ayan-paper-navigation-v37c .folio-footer::before{transition:none!important}
+    }
 </style>
   <div class="folio-stage" aria-label="personal website with paper stack navigation">
     <button class="stack-arrow cursor-interaction" type="button" aria-label="browse all five pages" aria-expanded="false"><i class="paper-glyph" aria-hidden="true"><b></b><b></b><b></b></i><em class="menu-action" data-closed="browse 5 pages">browse 5 pages</em></button>
@@ -1677,6 +1726,9 @@ body{overflow-x:hidden}
       const clampIndex=i=>Math.max(0,Math.min(sheets.length-1,i));
       let active=0,mode="page",motion=null,drag=null,suppressClickUntil=0;
       let gestureAt=-Infinity,gestureOwner="",gestureDir=0,gestureTotal=0,gestureUsed=false;
+      let gestureUsedAt=-Infinity,tailSamples=0,lastWheelMagnitude=0;
+      const regularEase="cubic-bezier(.24,.76,.22,1)";
+      const desktopGlide="cubic-bezier(.28,.46,.48,1)";
       const inStack=()=>["opening","stack","closing"].includes(mode);
       const busy=()=>mode!=="page"&&mode!=="stack";
 
@@ -1685,6 +1737,7 @@ body{overflow-x:hidden}
         const open=inStack(), movingStack=mode==="opening"||mode==="closing";
         stage.classList.toggle("is-open",open);
         stage.classList.toggle("stack-animating",movingStack);
+        stage.classList.toggle("is-closing",mode==="closing");
         viewport.classList.toggle("is-open",open);
         viewport.classList.toggle("is-paging",mode==="paging"||mode==="drag");
         arrow.setAttribute("aria-expanded",String(open));
@@ -1709,7 +1762,7 @@ body{overflow-x:hidden}
       }
       function clearLayers(){
         sheets.forEach(sheet=>{
-          sheet.classList.remove("is-sliding");
+          sheet.classList.remove("is-sliding","is-unfolding");
           sheet.style.removeProperty("transform");
           sheet.style.removeProperty("z-index");
         });
@@ -1721,7 +1774,7 @@ body{overflow-x:hidden}
         m.complete();
         m.animations.forEach(a=>{try{a.cancel()}catch(_){}});
       }
-      function runMotion(specs,complete){
+      function runMotion(specs,complete,easing=regularEase){
         if(!animateOK()){complete();return;}
         const m={animations:[],timer:0,complete};
         motion=m;
@@ -1730,7 +1783,7 @@ body{overflow-x:hidden}
           for(const spec of specs){
             const [sheet,frames,duration,delay=0]=spec;
             maxTime=Math.max(maxTime,duration+delay);
-            m.animations.push(sheet.animate(frames,{duration,delay,easing:"cubic-bezier(.24,.76,.22,1)",fill:"both"}));
+            m.animations.push(sheet.animate(frames,{duration,delay,easing,fill:"both"}));
           }
         }catch(_){finishMotion();return;}
         // A cancelled/throttled browser animation must never strand navigation.
@@ -1747,18 +1800,23 @@ body{overflow-x:hidden}
         if(index!==active&&focused&&pages[active].contains(focused))focused.blur();
         active=index;mode="page";sync();clearLayers();
       }
-      function slide(index,offset=0,duration=420){
+      function slide(index,offset=0,duration=420,easing=regularEase){
         const next=clampIndex(index),from=active,dir=next>from?1:-1;
         if(next===from&&offset===0){mode="page";sync();clearLayers();return;}
         mode="paging";prepareSlide(next);sync();
         const specs=[[sheets[from],[{transform:slidePose(offset)},{transform:slidePose(next===from?0:-dir*100)}],duration]];
         if(next!==from)specs.push([sheets[next],[{transform:slidePose(offset+dir*100)},{transform:slidePose(0)}],duration]);
-        runMotion(specs,()=>finishPage(next));
+        runMotion(specs,()=>finishPage(next),easing);
       }
-      function jump(index){
+      function jump(index,desktopNavigation=false){
         if(mode!=="page")return;
         const next=clampIndex(index);
-        if(next!==active)slide(next);
+        if(next!==active){
+          // Keep motion present throughout the transition instead of rushing to
+          // the destination and spending the last third barely moving.
+          if(desktopNavigation&&fine.matches)slide(next,0,520,desktopGlide);
+          else slide(next);
+        }
       }
       const flatPose="translate(0%,0%) perspective(1800px) rotateZ(0deg) rotateX(0deg) rotateY(0deg) scale(1)";
       function paperPose(i,offset=0,shrink=0){
@@ -1780,7 +1838,7 @@ body{overflow-x:hidden}
       function closeStack(index){
         if(mode!=="stack")return;
         const next=clampIndex(index),selected=sheets[next],poses=sheets.map((_,i)=>paperPose(i));
-        mode="closing";arrow.focus({preventScroll:true});sync();
+        mode="closing";selected.classList.add("is-unfolding");arrow.focus({preventScroll:true});sync();
         selected.style.zIndex="16";
         runMotion(sheets.map((sheet,i)=>[sheet,
           i===next?[{transform:poses[i],opacity:1},{transform:flatPose,opacity:1}]:
@@ -1795,19 +1853,30 @@ body{overflow-x:hidden}
       // Latch ownership for a complete wheel gesture, including inertial tails.
       stage.addEventListener("wheel",e=>{
         if(e.ctrlKey||e.metaKey)return;
-        const now=performance.now(),fresh=now-gestureAt>220;
+        const now=performance.now(),gap=now-gestureAt;
+        const dy=e.deltaY||0,dx=e.deltaX||0;
+        const units=e.deltaMode===1?32:e.deltaMode===2?viewport.clientHeight:1;
+        const magnitude=Math.abs(dy)*units, direction=Math.sign(dy);
+        // Release a completed desktop gesture on real renewed input, not just
+        // on a fixed silence timeout. Decaying trackpad momentum is still ignored.
+        const renewed=fine.matches&&mode==="page"&&gestureUsed&&gestureOwner==="pages"&&
+          now-gestureUsedAt>235&&Math.abs(dy)>=Math.abs(dx)&&magnitude>=18&&(
+            (direction!==gestureDir&&gestureDir!==0)||
+            ((tailSamples>=2||(gap>=85&&lastWheelMagnitude<=5))&&magnitude>Math.max(18,lastWheelMagnitude*3))
+          );
+        const fresh=gap>220||renewed;
         if(fresh){
           gestureOwner=active===1&&fine.matches&&e.target.closest(".helix-scene,.helix-controls")?"helix":
             active===3&&e.target.closest(".monitor-screen,.desk-mouse")?"blog":"pages";
-          gestureTotal=0;gestureDir=0;gestureUsed=false;
+          gestureTotal=0;gestureDir=0;gestureUsed=false;tailSamples=0;gestureUsedAt=-Infinity;
         }
         gestureAt=now;
-        if(mode!=="page"){e.preventDefault();e.stopPropagation();gestureUsed=true;return;}
+        tailSamples=magnitude<=5?tailSamples+1:0;lastWheelMagnitude=magnitude;
+        if(mode!=="page"){e.preventDefault();e.stopPropagation();if(!gestureUsed)gestureUsedAt=now;gestureUsed=true;return;}
         if(gestureOwner==="blog"){
           if(!e.target.closest(".monitor-screen,.desk-mouse")){e.preventDefault();e.stopPropagation();}
           return;
         }
-        const dx=e.deltaX||0,dy=e.deltaY||0;
         const raw=gestureOwner==="helix"&&Math.abs(dx)>Math.abs(dy)?dx:dy;
         if(gestureOwner==="pages"&&Math.abs(dx)>Math.abs(dy))return;
         e.preventDefault();e.stopPropagation();
@@ -1817,9 +1886,9 @@ body{overflow-x:hidden}
         gestureDir=dir;
         gestureTotal+=Math.abs(raw)*(e.deltaMode===1?32:e.deltaMode===2?viewport.clientHeight:1);
         if(gestureTotal<(gestureOwner==="helix"?92:72))return;
-        gestureUsed=true;
+        gestureUsed=true;gestureUsedAt=now;
         if(gestureOwner==="helix")root.querySelector(".math-helix-page").dispatchEvent(new CustomEvent("folio-helix-step",{detail:dir}));
-        else jump(active+dir);
+        else jump(active+dir,true);
       },{capture:true,passive:false});
 
       // Direct-manipulation touch: pages follow the finger and settle once.
@@ -1827,11 +1896,16 @@ body{overflow-x:hidden}
         if(e.pointerType!=="touch"||mode!=="page"||!e.isPrimary)return;
         if(e.target.closest(".desk-mouse,.helix-scrubber,.reader"))return;
         suppressClickUntil=0;
-        drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now(),height:Math.max(1,viewport.clientHeight),offset:0,to:active,recognized:false};
+        const started=performance.now();
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:started,height:Math.max(1,viewport.clientHeight),offset:0,to:active,recognized:false,lastY:e.clientY,lastMove:started,velocity:0};
       },{capture:true});
       viewport.addEventListener("pointermove",e=>{
         if(!drag||e.pointerId!==drag.id)return;
-        const d=drag,dy=e.clientY-d.y,dx=e.clientX-d.x;
+        const d=drag,dy=e.clientY-d.y,dx=e.clientX-d.x,now=performance.now();
+        const elapsed=Math.max(1,now-d.lastMove);
+        const sample=(e.clientY-d.lastY)/elapsed;
+        d.velocity=elapsed>100?sample:d.velocity*.35+sample*.65;
+        d.lastY=e.clientY;d.lastMove=now;
         if(!d.recognized){
           if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.2){drag=null;return;}
           if(Math.abs(dy)<12||Math.abs(dy)<Math.abs(dx)*1.15)return;
@@ -1857,11 +1931,26 @@ body{overflow-x:hidden}
         e.preventDefault();e.stopPropagation();suppressClickUntil=performance.now()+350;
         const distance=Math.abs(d.offset*d.height/100),elapsed=performance.now()-d.start;
         const accept=!cancelled&&d.to!==active&&(distance>=Math.min(84,d.height*.22)||(distance>=32&&distance/Math.max(1,elapsed)>.5));
-        if(accept){slide(d.to,reduced.matches?0:d.offset,Math.max(180,Math.min(350,410*(1-Math.abs(d.offset)/100))));return;}
+        if(accept){
+          // Match the first derivative of the settling curve to the swipe's
+          // velocity. A slow release eases in; a flick coasts down smoothly.
+          const direction=d.to>active?1:-1;
+          const age=Math.max(0,performance.now()-d.lastMove);
+          const speed=Math.max(0,-direction*d.velocity*Math.exp(-age/90));
+          const remaining=Math.max(0,d.height-distance);
+          const duration=Math.round(Math.max(245,Math.min(515,300+215*remaining/d.height-48*Math.min(2,speed))));
+          const slope=Math.max(0,Math.min(2.5,speed*duration/Math.max(1,remaining)));
+          // x control points are 1/3 and 2/3, giving a linear time parameter.
+          // y control points encode measured entry velocity and zero exit velocity.
+          const settleEase="cubic-bezier(.333333,"+(slope/3).toFixed(4)+",.666667,1)";
+          slide(d.to,reduced.matches?0:d.offset,duration,settleEase);
+          return;
+        }
         mode="paging";sync();
-        const specs=[[sheets[active],[{transform:slidePose(d.offset)},{transform:slidePose(0)}],230]];
-        if(d.to!==active)specs.push([sheets[d.to],[{transform:slidePose(d.offset+(d.to>active?100:-100))},{transform:slidePose(d.to>active?100:-100)}],230]);
-        runMotion(specs,()=>finishPage(active));
+        const returnDuration=300;
+        const specs=[[sheets[active],[{transform:slidePose(d.offset)},{transform:slidePose(0)}],returnDuration]];
+        if(d.to!==active)specs.push([sheets[d.to],[{transform:slidePose(d.offset+(d.to>active?100:-100))},{transform:slidePose(d.to>active?100:-100)}],returnDuration]);
+        runMotion(specs,()=>finishPage(active),"cubic-bezier(.28,.46,.48,1)");
       }
       viewport.addEventListener("pointerup",e=>releaseTouch(e),{capture:true,passive:false});
       viewport.addEventListener("pointercancel",e=>releaseTouch(e,true),{capture:true,passive:false});
@@ -1872,7 +1961,7 @@ body{overflow-x:hidden}
       root.addEventListener("keydown",e=>{
         if(e.key==="Escape"&&mode==="stack"){e.preventDefault();closeStack(active);return;}
         if(mode!=="page"||e.defaultPrevented||!["PageDown","PageUp"].includes(e.key))return;
-        e.preventDefault();if(!e.repeat)jump(active+(e.key==="PageDown"?1:-1));
+        e.preventDefault();if(!e.repeat)jump(active+(e.key==="PageDown"?1:-1),true);
       });
       // No viewport scroll position to restore on rotation/address bar changes.
       // Settle an interrupted animation before an orientation/layout reflow.
