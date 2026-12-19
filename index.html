@@ -84,6 +84,23 @@ body{overflow-x:hidden}
     #ayan-paper-navigation-v37c .folio-stage.is-opening .folio-sheet:not(.is-active){will-change:opacity}
     #ayan-paper-navigation-v37c .folio-stage.is-opening .folio-sheet.is-active{will-change:transform}
     #ayan-paper-navigation-v37c .folio-stage.stack-animating .sheet-picker span{transition:none}
+
+    /* A small, independent sheet translation. No changes to the perspective
+       transform used by folding, no new shadows, and no mobile hover state. */
+    @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+      #ayan-paper-navigation-v37c .folio-stage.is-open:not(.stack-animating) .folio-sheet{
+        translate:0px 0px;transition:translate 190ms cubic-bezier(.2,.8,.25,1)
+      }
+      #ayan-paper-navigation-v37c .folio-stage.is-open:not(.stack-animating) .folio-sheet:hover,
+      #ayan-paper-navigation-v37c .folio-stage.is-open:not(.stack-animating) .folio-sheet:has(.sheet-picker:focus-visible){
+        translate:-9px -4px
+      }
+      /* Let the hover offset return naturally as the selected sheet unfolds. */
+      #ayan-paper-navigation-v37c .folio-stage.is-closing .folio-sheet{
+        translate:0px 0px;transition:translate 160ms cubic-bezier(.2,.8,.25,1)!important
+      }
+    }
+
     #ayan-paper-navigation-v37c .page-rail{display:none}
     @media(min-width:701px) and (hover:hover) and (pointer:fine){
       #ayan-paper-navigation-v37c .page-rail{display:flex;position:absolute;right:16px;top:calc((100% - var(--footer-height))/2);transform:translateY(-50%);flex-direction:column;align-items:center;z-index:19;gap:3px;opacity:.8;transition:opacity .25s ease}
