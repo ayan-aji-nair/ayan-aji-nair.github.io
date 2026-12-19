@@ -1902,15 +1902,31 @@ body{overflow-x:hidden}
         const raw=gestureOwner==="helix"&&Math.abs(dx)>Math.abs(dy)?dx:dy;
         if(gestureOwner==="pages"&&Math.abs(dx)>Math.abs(dy))return;
         e.preventDefault();e.stopPropagation();
-        if(!raw||gestureUsed)return;
-        const dir=Math.sign(raw);
+        if(!raw)return;
+        const dir=Math.sign(raw),amount=Math.abs(raw)*units;
+        if(gestureOwner==="helix"){
+          // Unlike whole-page navigation, rotating through experience is a
+          // repeatable local interaction. Responsive, but never one step per
+          // individual trackpad event.
+          const reversing=gestureDir!==0&&dir!==gestureDir;
+          if(gestureUsed&&gestureTotal===0&&now-gestureUsedAt<(reversing?140:225))return;
+          // Don't count tiny residual momentum after a completed rotation.
+          if(gestureUsed&&!reversing&&amount<=5)return;
+          if(reversing)gestureTotal=0;
+          gestureDir=dir;
+          gestureTotal+=amount;
+          if(gestureTotal<42)return;
+          gestureTotal=0;gestureUsed=true;gestureUsedAt=now;
+          root.querySelector(".math-helix-page").dispatchEvent(new CustomEvent("folio-helix-step",{detail:dir}));
+          return;
+        }
+        if(gestureUsed)return;
         if(gestureDir&&dir!==gestureDir)gestureTotal=0;
         gestureDir=dir;
-        gestureTotal+=Math.abs(raw)*(e.deltaMode===1?32:e.deltaMode===2?viewport.clientHeight:1);
-        if(gestureTotal<(gestureOwner==="helix"?92:72))return;
+        gestureTotal+=amount;
+        if(gestureTotal<72)return;
         gestureUsed=true;gestureUsedAt=now;
-        if(gestureOwner==="helix")root.querySelector(".math-helix-page").dispatchEvent(new CustomEvent("folio-helix-step",{detail:dir}));
-        else jump(active+dir,true);
+        jump(active+dir,true);
       },{capture:true,passive:false});
 
       // Direct-manipulation touch: pages follow the finger and settle once.
