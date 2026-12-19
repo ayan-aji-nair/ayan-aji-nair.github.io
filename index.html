@@ -16,17 +16,16 @@ body{overflow-x:hidden}
     #ayan-paper-navigation-v37c .folio-sheet{position:absolute;inset:0 0 var(--footer-height);background:var(--paper);transform-origin:center center;border:1px solid transparent;overflow:hidden;box-shadow:none;opacity:0;pointer-events:none;transform:translateY(12%) scale(.88);transition:transform .75s cubic-bezier(.22,.79,.18,1),opacity .4s ease,border-color .45s ease,box-shadow .65s ease;z-index:1}
     #ayan-paper-navigation-v37c .folio-sheet.is-active{opacity:1;pointer-events:auto;transform:none;z-index:5}
     #ayan-paper-navigation-v37c .folio-stage.is-open .folio-sheet{opacity:1;pointer-events:auto;transform:translate(calc(var(--stack-center) + var(--slot)*var(--sheet-shift)),calc(var(--slot)*var(--spread))) perspective(1800px) rotateZ(var(--sheet-angle)) rotateX(var(--sheet-tilt)) rotateY(var(--sheet-yaw)) scale(var(--sheet-scale));border-color:#c4c4c4;box-shadow:0 4px 7px #00000015,0 18px 40px #00000019;z-index:var(--depth)}
-    #ayan-paper-navigation-v37c .folio-stage.is-open .folio-sheet:has(.sheet-picker:hover){transform:translate(calc(var(--stack-center) + var(--slot)*var(--sheet-shift)),calc(var(--slot)*var(--spread) - 9px)) perspective(1800px) rotateZ(var(--sheet-angle)) rotateX(calc(var(--sheet-tilt) - 4deg)) rotateY(var(--sheet-yaw)) scale(var(--sheet-scale));box-shadow:0 9px 16px #0000001c,0 24px 49px #0000001a}
     #ayan-paper-navigation-v37c .folio-page-content{width:100%;height:100%}
     #ayan-paper-navigation-v37c #ayan-home-v37c{height:100%;width:100%}
     #ayan-paper-navigation-v37c #ayan-home-v37c .frontpage{min-height:0;height:100%;padding-bottom:19px}
     #ayan-paper-navigation-v37c #ayan-home-v37c{position:relative}
-    #ayan-paper-navigation-v37c .folio-footer{position:absolute;left:0;right:0;bottom:0;height:var(--footer-height);z-index:30;display:flex;align-items:center;justify-content:center;background:var(--paper);transition:background .65s ease}
-    #ayan-paper-navigation-v37c .folio-stage.is-open .folio-footer{background:linear-gradient(180deg,#dedede00,#d9d9d9 55%);}
-    #ayan-paper-navigation-v37c .social-row{display:grid;grid-template-columns:repeat(4,36px);gap:39px;align-items:center;justify-items:center}
+    #ayan-paper-navigation-v37c .folio-footer{position:absolute;left:0;right:0;bottom:0;height:var(--footer-height);z-index:30;display:flex;align-items:center;justify-content:center;background:transparent;transition:none}
+    #ayan-paper-navigation-v37c .social-row{display:grid;grid-template-columns:repeat(5,36px);gap:39px;align-items:center;justify-items:center}
     #ayan-paper-navigation-v37c .social-mark{position:relative;width:36px;height:36px;display:grid;place-items:center;color:#999;text-decoration:none;outline-offset:-3px}
     #ayan-paper-navigation-v37c .social-mark img{width:12px;height:12px;display:block;object-fit:contain;filter:grayscale(1);opacity:.33;transition:opacity .2s ease}
     #ayan-paper-navigation-v37c .social-mark[aria-label="LinkedIn"] img{width:10px;height:10px}
+    #ayan-paper-navigation-v37c .social-mark[aria-label="GitHub"] img{width:11px;height:11px}
 
     #ayan-paper-navigation-v37c .medium-fallback{font-family:Georgia,"Times New Roman",serif;font-size:12px;font-weight:700;letter-spacing:-.085em;line-height:1;transform:translate(-.5px,-.5px);color:#929292}
     #ayan-paper-navigation-v37c .social-mark[href]:hover img,#ayan-paper-navigation-v37c .social-mark[href]:focus-visible img{opacity:.7}
@@ -61,7 +60,7 @@ body{overflow-x:hidden}
       #ayan-paper-navigation-v37c .folio-stage{height:clamp(595px,140cqw,665px)}
       #ayan-paper-navigation-v37c .stack-arrow{left:4px}
       #ayan-paper-navigation-v37c #ayan-home-v37c .frontpage{padding-bottom:14px}
-      #ayan-paper-navigation-v37c .social-row{grid-template-columns:repeat(4,34px);gap:25px}
+      #ayan-paper-navigation-v37c .social-row{grid-template-columns:repeat(5,34px);gap:25px}
         #ayan-paper-navigation-v37c .sheet-picker span{font-size:23px;left:7%;bottom:5%}
       #ayan-paper-navigation-v37c .folio-stage.is-open .folio-sheet{box-shadow:0 3px 6px #00000015,0 14px 24px #00000019}
     }
@@ -81,8 +80,9 @@ body{overflow-x:hidden}
     #ayan-paper-navigation-v37c .folio-scroll.is-paging .folio-sheet{pointer-events:none}
     #ayan-paper-navigation-v37c .folio-scroll.is-open{overflow:visible;touch-action:none}
     #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet{visibility:visible;border-color:#c4c4c4;transform:translate(calc(var(--stack-center) + var(--slot)*var(--sheet-shift)),calc(var(--slot)*var(--spread))) perspective(1800px) rotateZ(var(--sheet-angle)) rotateX(var(--sheet-tilt)) rotateY(var(--sheet-yaw)) scale(var(--sheet-scale))}
-    #ayan-paper-navigation-v37c .folio-stage.is-open .folio-sheet:has(.sheet-picker:hover){transform:translate(calc(var(--stack-center) + var(--slot)*var(--sheet-shift)),calc(var(--slot)*var(--spread))) perspective(1800px) rotateZ(var(--sheet-angle)) rotateX(var(--sheet-tilt)) rotateY(var(--sheet-yaw)) scale(var(--sheet-scale))}
     #ayan-paper-navigation-v37c .folio-stage.stack-animating .folio-sheet{transition:none!important;pointer-events:none!important;will-change:transform,opacity}
+    #ayan-paper-navigation-v37c .folio-stage.is-opening .folio-sheet:not(.is-active){will-change:opacity}
+    #ayan-paper-navigation-v37c .folio-stage.is-opening .folio-sheet.is-active{will-change:transform}
     #ayan-paper-navigation-v37c .folio-stage.stack-animating .sheet-picker span{transition:none}
     #ayan-paper-navigation-v37c .page-rail{display:none}
     @media(min-width:701px) and (hover:hover) and (pointer:fine){
@@ -100,7 +100,7 @@ body{overflow-x:hidden}
     #ayan-paper-navigation-v37c .social-mark[data-social="resume"] .resume-icon{position:relative;width:10px;height:12px;border:1px solid currentColor;border-radius:1px;color:#999;opacity:.85}
     #ayan-paper-navigation-v37c .resume-icon:before{content:"";position:absolute;left:2px;right:2px;top:3px;height:1px;background:currentColor;box-shadow:0 2px currentColor,0 4px currentColor}
     #ayan-paper-navigation-v37c .social-mark[data-social="resume"][href]:hover .resume-icon{color:#555}
-    @container(max-width:600px){#ayan-paper-navigation-v37c .social-row{grid-template-columns:repeat(4,36px);gap:clamp(13px,5cqw,25px)}}
+    @container(max-width:600px){#ayan-paper-navigation-v37c .social-row{grid-template-columns:repeat(5,36px);gap:clamp(12px,3.6cqw,25px)}}
 
 #ayan-paper-navigation-v37c .folio-stage{--nav-height:56px;--stage-safe-height:calc(100svh - var(--nav-height) - var(--footer-height))}
 #ayan-paper-navigation-v37c .folio-scroll{top:var(--nav-height)}
@@ -127,28 +127,27 @@ body{overflow-x:hidden}
 #ayan-paper-navigation-v37c .stack-arrow:hover .menu-action{color:#444}
 
 
-    /* Seamless sheets: never draw an outline on a flat or sliding page. */
-    #ayan-paper-navigation-v37c .folio-scroll .folio-sheet{border:0!important}
+    /* Paper depth is a static, composited rim. Never interpolate a blurred
+       box-shadow on an entire page while its 3D transform is moving. */
+    #ayan-paper-navigation-v37c .folio-scroll .folio-sheet{
+      border:0!important;box-shadow:none!important;overflow:visible
+    }
+    #ayan-paper-navigation-v37c .folio-scroll .folio-page-content{overflow:hidden}
     #ayan-paper-navigation-v37c .folio-scroll:not(.is-open) .folio-sheet{
-      box-shadow:none!important;background:var(--paper)
+      background:var(--paper)
     }
     #ayan-paper-navigation-v37c .folio-scroll .folio-sheet::after{
       content:"";position:absolute;inset:0;pointer-events:none;
-      z-index:10;border:1px solid #bcbcbc80;opacity:0;
-      transition:opacity 100ms ease-out
+      z-index:10;border:1px solid #bcbcbc80;
+      box-shadow:0 4px 7px #00000015,0 12px 22px #00000016;
+      opacity:0;transition:none
     }
-    #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet::after{
-      opacity:.9;transition:opacity 160ms ease-out 70ms
-    }
-    #ayan-paper-navigation-v37c .folio-stage.stack-animating .folio-sheet{
-      transition:box-shadow 150ms ease-out!important
-    }
-    /* The edge disappears in the first part of unfolding, not after landing. */
-    #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet.is-unfolding{
-      box-shadow:none!important;transition:box-shadow 110ms ease-out!important
+    #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet::after{opacity:.9}
+    #ayan-paper-navigation-v37c .folio-stage.is-opening .folio-sheet.is-active::after{
+      will-change:opacity;transition:opacity 160ms ease-out 70ms
     }
     #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet.is-unfolding::after{
-      opacity:0;transition:opacity 110ms ease-out
+      opacity:0;will-change:opacity;transition:opacity 110ms ease-out
     }
     #ayan-paper-navigation-v37c .folio-scroll.is-open .folio-sheet.is-unfolding .sheet-picker span{
       opacity:0;transition:opacity 110ms ease-out
@@ -160,21 +159,15 @@ body{overflow-x:hidden}
        above/below the selected page until the animation is over. */
     #ayan-paper-navigation-v37c .folio-footer,
     #ayan-paper-navigation-v37c .folio-stage.is-open .folio-footer{
-      background:var(--paper);transition:none
+      background:transparent;transition:none
     }
-    #ayan-paper-navigation-v37c .folio-footer::before{
-      content:"";position:absolute;inset:0;pointer-events:none;
-      background:linear-gradient(180deg,#dedede00,#d9d9d9 55%);
-      opacity:0;transition:opacity 180ms ease-out
-    }
-    #ayan-paper-navigation-v37c .folio-stage.is-open:not(.is-closing) .folio-footer::before{opacity:1}
     #ayan-paper-navigation-v37c .social-row{position:relative;z-index:1}
     @media(prefers-reduced-motion:reduce){
       #ayan-paper-navigation-v37c .folio-scroll .folio-sheet::after,
       #ayan-paper-navigation-v37c .folio-stage.stack-animating .folio-sheet,
-      #ayan-paper-navigation-v37c .folio-stage.is-closing::before,
-      #ayan-paper-navigation-v37c .folio-footer::before{transition:none!important}
+      #ayan-paper-navigation-v37c .folio-stage.is-closing::before{transition:none!important}
     }
+    #ayan-paper-navigation-v37c .folio-scroll:not(.is-open) .folio-sheet.is-active{will-change:transform}
 </style>
   <div class="folio-stage" aria-label="personal website with paper stack navigation">
     <button class="stack-arrow cursor-interaction" type="button" aria-label="browse all five pages" aria-expanded="false"><i class="paper-glyph" aria-hidden="true"><b></b><b></b><b></b></i><em class="menu-action" data-closed="browse 5 pages">browse 5 pages</em></button>
@@ -1697,6 +1690,7 @@ body{overflow-x:hidden}
       <div class="social-row">
         <a class="social-mark" data-social="medium" aria-label="Medium" role="link" aria-disabled="true"><span class="medium-fallback" aria-hidden="true">M</span></a>
         <a class="social-mark" data-social="linkedin" aria-label="LinkedIn" role="link" aria-disabled="true"><img src="data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+TGlua2VkSW48L3RpdGxlPjxwYXRoIGQ9Ik0yMC40NDcgMjAuNDUyaC0zLjU1NHYtNS41NjljMC0xLjMyOC0uMDI3LTMuMDM3LTEuODUyLTMuMDM3LTEuODUzIDAtMi4xMzYgMS40NDUtMi4xMzYgMi45Mzl2NS42NjdIOS4zNTFWOWgzLjQxNHYxLjU2MWguMDQ2Yy40NzctLjkgMS42MzctMS44NSAzLjM3LTEuODUgMy42MDEgMCA0LjI2NyAyLjM3IDQuMjY3IDUuNDU1djYuMjg2ek01LjMzNyA3LjQzM2MtMS4xNDQgMC0yLjA2My0uOTI2LTIuMDYzLTIuMDY1IDAtMS4xMzguOTItMi4wNjMgMi4wNjMtMi4wNjMgMS4xNCAwIDIuMDY0LjkyNSAyLjA2NCAyLjA2MyAwIDEuMTM5LS45MjUgMi4wNjUtMi4wNjQgMi4wNjV6bTEuNzgyIDEzLjAxOUgzLjU1NVY5aDMuNTY0djExLjQ1MnpNMjIuMjI1IDBIMS43NzFDLjc5MiAwIDAgLjc3NCAwIDEuNzI5djIwLjU0MkMwIDIzLjIyNy43OTIgMjQgMS43NzEgMjRoMjAuNDUxQzIzLjIgMjQgMjQgMjMuMjI3IDI0IDIyLjI3MVYxLjcyOUMyNCAuNzc0IDIzLjIgMCAyMi4yMjIgMGguMDAzeiIvPjwvc3ZnPg==" alt=""></a>
+        <a class="social-mark" data-social="github" aria-label="GitHub" role="link" href="https://github.com/ayan-aji-nair" target="_blank" rel="noopener noreferrer"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iIzIyMiIgZD0iTTggMEMzLjU4IDAgMCAzLjU4IDAgOGMwIDMuNTQgMi4yOSA2LjUzIDUuNDcgNy41OS40LjA3LjU1LS4xNy41NS0uMzggMC0uMTktLjAxLS44Mi0uMDEtMS40OS0yLjAxLjM3LTIuNTMtLjQ5LTIuNjktLjk0LS4wOS0uMjMtLjQ4LS45NC0uODItMS4xMy0uMjgtLjE1LS42OC0uNTItLjAxLS41My42My0uMDEgMS4wOC41OCAxLjIzLjgyLjcyIDEuMjEgMS44Ny44NyAyLjMzLjY2LjA3LS41Mi4yOC0uODcuNTEtMS4wNy0xLjc4LS4yLTMuNjQtLjg5LTMuNjQtMy45NSAwLS44Ny4zMS0xLjU5LjgyLTIuMTUtLjA4LS4yLS4zNi0xLjAyLjA4LTIuMTIgMCAwIC42Ny0uMjEgMi4yLjgyQTcuNjUgNy42NSAwIDAgMSA4IDMuODZjLjY4IDAgMS4zNi4wOSAyIC4yNyAxLjUzLTEuMDQgMi4yLS44MiAyLjItLjgyLjQ0IDEuMS4xNiAxLjkyLjA4IDIuMTIuNTEuNTYuODIgMS4yNy44MiAyLjE1IDAgMy4wNy0xLjg3IDMuNzUtMy42NSAzLjk1LjI5LjI1LjU0LjczLjU0IDEuNDggMCAxLjA3LS4wMSAxLjkzLS4wMSAyLjIgMCAuMjEuMTUuNDYuNTUuMzhBOC4wMTMgOC4wMTMgMCAwIDAgMTYgOGMwLTQuNDItMy41OC04LTgtOHoiLz48L3N2Zz4=" alt=""></a>
         <a class="social-mark" data-social="gmail" aria-label="Gmail" role="link" aria-disabled="true"><img src="data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R21haWw8L3RpdGxlPjxwYXRoIGQ9Ik0yNCA1LjQ1N3YxMy45MDljMCAuOTA0LS43MzIgMS42MzYtMS42MzYgMS42MzZoLTMuODE5VjExLjczTDEyIDE2LjY0bC02LjU0NS00LjkxdjkuMjczSDEuNjM2QTEuNjM2IDEuNjM2IDAgMCAxIDAgMTkuMzY2VjUuNDU3YzAtMi4wMjMgMi4zMDktMy4xNzggMy45MjctMS45NjRMNS40NTUgNC42NCAxMiA5LjU0OGw2LjU0NS00LjkxIDEuNTI4LTEuMTQ1QzIxLjY5IDIuMjggMjQgMy40MzQgMjQgNS40NTd6Ii8+PC9zdmc+" alt=""></a>
         <a class="social-mark" data-social="resume" aria-label="Résumé" role="link" aria-disabled="true" data-tooltip="résumé"><span class="resume-icon" aria-hidden="true"></span></a>
       </div>
@@ -1707,7 +1701,7 @@ body{overflow-x:hidden}
       const root=document.getElementById("ayan-paper-navigation-v37c");
       // Configure the user's actual profile URLs and mailto: address here.
       // Empty strings preserve the preview marks without fabricating destinations.
-      const socialLinks={medium:"https://ayannair2021.medium.com/",linkedin:"https://www.linkedin.com/in/ayan-nair-31388a1b7/",gmail:"mailto:ayan.aji.nair@gmail.com",resume:"assets/resume.pdf"};
+      const socialLinks={medium:"https://ayannair2021.medium.com/",linkedin:"https://www.linkedin.com/in/ayan-nair-31388a1b7/",github:"https://github.com/ayan-aji-nair",gmail:"mailto:ayan.aji.nair@gmail.com",resume:"assets/resume.pdf"};
       root.querySelectorAll("[data-social]").forEach(link=>{
         const url=socialLinks[link.dataset.social];
         if(!url)return;
@@ -1732,12 +1726,19 @@ body{overflow-x:hidden}
       const inStack=()=>["opening","stack","closing"].includes(mode);
       const busy=()=>mode!=="page"&&mode!=="stack";
 
+      // Static stack positions never change as pages are selected.
+      sheets.forEach((sheet,i)=>{
+        sheet.style.setProperty("--slot",String(i-(sheets.length-1)/2));
+        sheet.style.setProperty("--depth",String(9-i));
+      });
+      const updateText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
       // One authoritative state, shared by touch, mouse, wheel, keyboard and picker.
       function sync(){
         const open=inStack(), movingStack=mode==="opening"||mode==="closing";
         stage.classList.toggle("is-open",open);
         stage.classList.toggle("stack-animating",movingStack);
         stage.classList.toggle("is-closing",mode==="closing");
+        stage.classList.toggle("is-opening",mode==="opening");
         viewport.classList.toggle("is-open",open);
         viewport.classList.toggle("is-paging",mode==="paging"||mode==="drag");
         arrow.setAttribute("aria-expanded",String(open));
@@ -1745,19 +1746,18 @@ body{overflow-x:hidden}
         arrow.setAttribute("aria-label",open?"close page stack":"browse all five pages; current page "+currentLabel);
         arrow.querySelectorAll(".menu-current").forEach(label=>label.textContent=currentLabel);
         arrow.querySelectorAll(".page-count").forEach(label=>label.textContent=(active+1)+" / 5");
-        arrow.querySelectorAll(".menu-action").forEach(label=>label.textContent=open?"close pages":label.dataset.closed);
+        arrow.querySelectorAll(".menu-action").forEach(label=>updateText(label,open?"close pages":label.dataset.closed));
         arrow.setAttribute("aria-disabled",String(busy()));
         railButtons.forEach((b,i)=>{
           if(i===active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
           b.disabled=mode!=="page";
         });
         sheets.forEach((sheet,i)=>{
-          sheet.style.setProperty("--slot",String(i-(sheets.length-1)/2));
-          sheet.style.setProperty("--depth",String(9-i));
           sheet.classList.toggle("is-active",i===active);
-          sheet.setAttribute("aria-hidden",String(!open&&i!==active));
-          pickers[i].disabled=mode!=="stack";
-          pages[i].inert=mode!=="page"||i!==active;
+          const hidden=String(!open&&i!==active),disabled=mode!=="stack",inert=mode!=="page"||i!==active;
+          if(sheet.getAttribute("aria-hidden")!==hidden)sheet.setAttribute("aria-hidden",hidden);
+          if(pickers[i].disabled!==disabled)pickers[i].disabled=disabled;
+          if(pages[i].inert!==inert)pages[i].inert=inert;
         });
       }
       function clearLayers(){
@@ -1819,30 +1819,35 @@ body{overflow-x:hidden}
         }
       }
       const flatPose="translate(0%,0%) perspective(1800px) rotateZ(0deg) rotateX(0deg) rotateY(0deg) scale(1)";
-      function paperPose(i,offset=0,shrink=0){
-        const cs=getComputedStyle(root),n=name=>parseFloat(cs.getPropertyValue(name));
-        const slot=i-(sheets.length-1)/2;
+      function paperMetrics(){
+        const cs=getComputedStyle(root);
+        return Object.fromEntries(["--stack-center","--sheet-shift","--spread","--sheet-angle","--sheet-tilt","--sheet-yaw","--sheet-scale"].map(name=>[name,parseFloat(cs.getPropertyValue(name))]));
+      }
+      function paperPose(i,metrics,offset=0,shrink=0){
+        const n=name=>metrics[name],slot=i-(sheets.length-1)/2;
         return "translate("+(n("--stack-center")+slot*n("--sheet-shift"))+"%,"+(slot*n("--spread")+offset)+"%) perspective(1800px) rotateZ("+n("--sheet-angle")+"deg) rotateX("+n("--sheet-tilt")+"deg) rotateY("+n("--sheet-yaw")+"deg) scale("+(n("--sheet-scale")-shrink)+")";
       }
       function openStack(){
         if(mode!=="page")return;
-        const poses=sheets.map((_,i)=>paperPose(i));
+        const metrics=paperMetrics(),poses=sheets.map((_,i)=>paperPose(i,metrics));
         mode="opening";sync();
-        // The stack keeps the identical sheet sizes and order throughout.
+        // Fold only the active sheet. The others already have their final
+        // transforms, so they can reveal at their fixed positions very cheaply.
+        // Stagger the crossfade toward the end of the fold instead of having
+        // five competing perspective transforms in flight.
         runMotion(sheets.map((sheet,i)=>[sheet,
-          i===active?[{transform:flatPose,opacity:1},{transform:poses[i],opacity:1}]:
-            [{transform:paperPose(i,2,.025),opacity:0},{transform:poses[i],opacity:1}],
-          i===active?460:390,i===active?0:20+i*12
+          i===active?[{transform:flatPose},{transform:poses[i]}]:[{opacity:0},{opacity:1}],
+          i===active?420:155,i===active?0:205+i*13
         ]),()=>{mode="stack";sync();});
       }
       function closeStack(index){
         if(mode!=="stack")return;
-        const next=clampIndex(index),selected=sheets[next],poses=sheets.map((_,i)=>paperPose(i));
+        const next=clampIndex(index),selected=sheets[next],metrics=paperMetrics(),poses=sheets.map((_,i)=>paperPose(i,metrics));
         mode="closing";selected.classList.add("is-unfolding");arrow.focus({preventScroll:true});sync();
         selected.style.zIndex="16";
         runMotion(sheets.map((sheet,i)=>[sheet,
           i===next?[{transform:poses[i],opacity:1},{transform:flatPose,opacity:1}]:
-            [{transform:poses[i],opacity:1},{transform:paperPose(i,1.2,.02),opacity:0}],
+            [{transform:poses[i],opacity:1},{transform:paperPose(i,metrics,1.2,.02),opacity:0}],
           i===next?460:220
         ]),()=>finishPage(next));
       }
