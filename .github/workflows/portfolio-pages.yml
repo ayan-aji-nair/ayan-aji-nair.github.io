@@ -1,0 +1,44 @@
+name: Portfolio Pages and Medium RSS
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 9 * * *'
+  push:
+    branches: [main]
+    paths: ['portfolio/**']
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare approved static portfolio
+        run: |
+          mkdir -p publish/assets
+          cp portfolio/index.html publish/index.html
+          cp portfolio/assets/resume.pdf publish/assets/resume.pdf
+          cp portfolio/assets/resume.pdf publish/ayan-nair-resume.pdf
+          touch publish/.nojekyll
+      - name: Refresh Medium cards
+        run: python3 portfolio/scripts/refresh_medium.py --html publish/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
