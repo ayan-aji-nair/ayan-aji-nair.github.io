@@ -1375,6 +1375,42 @@ body{overflow-x:hidden}
     m.step(m.elapsed/m.duration,dt);
     if(m.elapsed>=m.duration){cat.motion=null;m.done?.()}
   }
+  // A shadow can fall on both receiving surfaces as a cat crosses the desk
+  // edge. Clip each projection to its own surface instead of teleporting one
+  // ellipse between elevations when the cat crosses a threshold.
+  const catDeskFootprint=roundRect(0,deskZ,deskW-.045,deskD-.045,.20);
+  function catDeskPath(y){
+    catDeskFootprint.forEach(([x,z],i)=>{
+      const p=project(P(x,y,z));if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);
+    });
+    ctx.closePath();
+  }
+  function catDesktopShare(){
+    return smooth(clamp((cat.y-(TOP-.65))/.65,0,1));
+  }
+  function catFloorOcclusion(){
+    // Fade across the entire approach, not at the instant the feet reach
+    // desk height. The soft shadow remains visible until the cat is inward.
+    const front=deskZ+(deskD-.045)/2;
+    const inward=smooth(clamp((front+.48-cat.z)/1.74,0,1));
+    return catDesktopShare()*inward;
+  }
+  function paintCatShadow(y,weight=1){
+    if(weight<=0)return;
+    const lift=clamp(Math.max(0,cat.y-y)/2.6,0,1);
+    ellipseOnPlane(cat.x,cat.z,y-.007,.79+.16*lift,.43+.10*lift,(.20-.105*lift)*weight);
+  }
+  function drawCatFloorShadow(){
+    // A broad soft-light falloff avoids slicing the floor shadow at the edge
+    // of the desk. Furniture still occludes the projection in the draw order.
+    paintCatShadow(FLOOR,1-catFloorOcclusion());
+  }
+  function drawCatDesktopShadow(){
+    const share=catDesktopShare();
+    if(share<=0)return;
+    ctx.save();ctx.beginPath();catDeskPath(TOP-.007);ctx.clip();
+    paintCatShadow(TOP,share);ctx.restore();
+  }
   function drawCat(){
     const t=cat.clock,cx=cat.x,cz=cat.z,heading=cat.heading,c=Math.cos(heading),si=Math.sin(heading),ground=cat.y,sz=1.29;
     const sit=cat.sit,rest=cat.loaf,sleep=cat.sleep,walk=cat.walk,flight=cat.flight,cpitch=Math.cos(cat.pitch),spitch=Math.sin(cat.pitch),mix=(a,b,t)=>a+(b-a)*t;
@@ -1437,8 +1473,7 @@ body{overflow-x:hidden}
     const curledNap=[[-.40,.26,0],[-.52,.15,.02],[-.56,.10,.16],[-.46,.08,.31],[-.27,.072,.37],[-.07,.073,.34],[.10,.09,.27]];
     const tuck=Math.max(sit,rest),tail=raised.map((p,i)=>p.map((v,j)=>mix(v,mix(curled[i][j],curledNap[i][j],rest),tuck)));
     for(let i=1;i<tail.length;i++)beam(m,local(...tail[i-1]),local(...tail[i]),.101-i*.005,93+i);
-    const shadowY=cat.onDesk&&cat.z<2.65?TOP:(cat.y>.23&&cat.z<2.65?TOP:FLOOR);
-    ellipseOnPlane(cx,cz,shadowY-.008,.79+.10*flight,.43+.08*flight,.20-.08*flight);drawMesh(m);
+    drawMesh(m);
     // Expressive dark eyes, tiny dark nose, and very fine whiskers.
     const faceForward= Math.sin(heading+turn);
     if(faceForward>-.37){
@@ -1466,11 +1501,13 @@ body{overflow-x:hidden}
     if(!w||!h)return;
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     ellipseOnPlane(.2,.15,-1.96,7.15,3.3,.15);
+    drawCatFloorShadow();
     drawMesh(legs);drawMesh(desk);
     ellipseOnPlane(.925,-1.28,.022,2.75,1.35,.13);
     ellipseOnPlane(-5.55,-.85,.022,1.05,.72,.15);
     if(lightEnabled){ellipseOnPlane(-4.98,-.25,.024,1.65,1.55,.72,true);ellipseOnPlane(-5.15,-.62,.025,1.03,.92,.32,true)}
     ellipseOnPlane(-.73,1.66,.023,3.30,1.33,.08);
+    drawCatDesktopShadow();
     drawMesh(monitorModel);drawMesh(lamp);drawMesh(lightEnabled?bulbOn:bulbOff);drawMesh(mousePad);drawMesh(keyboard);drawMesh(keycaps);
     ellipseOnPlane(mouseX,mouseZ,.045,.57,.77,.15);drawMesh(mouseMesh());
     line3(P(mouseX,.328,mouseZ-.53),P(mouseX,.339,mouseZ-.34),"#656565",Math.max(.5,scale*.012));
