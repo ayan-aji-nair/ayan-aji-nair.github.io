@@ -1012,6 +1012,7 @@ body{overflow-x:hidden}
 #ayan-blog-desk-v37c .blog-heading{position:absolute;top:6.5%;left:50%;transform:translateX(-50%);font-family:inherit;font-size:clamp(19px,2.6cqw,29px);font-weight:400;letter-spacing:-.07em;line-height:1.2;color:#565656;margin:0;z-index:3}
 #ayan-blog-desk-v37c .desk-scene{position:absolute;inset:7% 3% 1% 5%;isolation:isolate;touch-action:pan-x pinch-zoom}
 #ayan-blog-desk-v37c .desk-canvas{position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none}
+#ayan-blog-desk-v37c .cat-pet{position:absolute;left:0;top:0;z-index:1;width:44px;height:44px;appearance:none;border:0;background:transparent;border-radius:50%;padding:0;cursor:pointer;touch-action:manipulation;outline-offset:2px}
 #ayan-blog-desk-v37c .monitor-screen{position:absolute;top:0;left:0;transform-origin:0 0;overflow:hidden;border-radius:3px;background:#ededed;color:#3d3d3d;display:flex;flex-direction:column;z-index:2;container-type:inline-size;isolation:isolate;font-family:"SFMono-Regular","IBM Plex Mono","Menlo","Consolas","Liberation Mono",monospace;box-shadow:inset 0 0 18px #00000009;user-select:none}
 #ayan-blog-desk-v37c .feed-header{display:flex;align-items:center;justify-content:space-between;padding:3px clamp(10px,3.8cqw,21px) 3px;border-bottom:1px solid #d5d5d5;flex:none;gap:7px}
 #ayan-blog-desk-v37c .medium-mark{display:flex;align-items:center;gap:4px;min-width:0;color:#686868;font-size:clamp(9px,1.9cqw,11px);letter-spacing:-.065em}
@@ -1069,6 +1070,7 @@ body{overflow-x:hidden}
   <h1 class="blog-heading">blog</h1>
   <div class="desk-scene" aria-label="interactive three-dimensional reading desk">
     <canvas class="desk-canvas" role="img" aria-label="grayscale 3D desk with a monitor, switchable lamp, keyboard, mouse and a roaming clay cat"></canvas>
+    <button class="cat-pet cursor-interaction" type="button" aria-label="pet the cat; double-click or tap twice to stretch"></button>
     <div class="monitor-screen" aria-label="mock Medium RSS feed">
       <header class="feed-header"><span class="medium-mark" aria-label="Medium"><span class="medium-letter" aria-hidden="true">M</span></span><span class="rss-label">rss preview</span></header>
       <div class="feed-content">
@@ -1098,7 +1100,7 @@ body{overflow-x:hidden}
 (function(){
   const root=document.getElementById("ayan-blog-desk-v37c"),scene=root.querySelector(".desk-scene"),canvas=root.querySelector(".desk-canvas"),ctx=canvas.getContext("2d");
   const monitor=root.querySelector(".monitor-screen"),view=root.querySelector(".feed-view"),list=root.querySelector(".feed-list"),status=root.querySelector(".feed-position"),reader=root.querySelector(".reader"),cursor=root.querySelector(".screen-cursor"),mouseButton=root.querySelector(".desk-mouse"),hint=root.querySelector(".mouse-hint");
-  const lampToggle=root.querySelector(".lamp-toggle");
+  const lampToggle=root.querySelector(".lamp-toggle"),catPet=root.querySelector(".cat-pet");
   const keys=Array.from(root.querySelectorAll(".desk-key")),arrows=Array.from(root.querySelectorAll(".monitor-nav-button")),reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
   const articles=/* MEDIUM_FEED_START */
 [
@@ -1270,6 +1272,76 @@ body{overflow-x:hidden}
   const FLOOR=-1.96,TOP=.025,rand=(a,b)=>a+(b-a)*Math.random(),
     smooth=u=>u*u*(3-2*u),angleGap=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   const cat={x:-3.35,z:3.02,y:FLOOR,heading:Math.PI,gait:0,walk:0,sit:0,loaf:0,sleep:0,crouch:0,flight:0,pitch:0,clock:0,onDesk:false,visits:0,motion:null,jumpAt:0};
+  let petAt=-Infinity,petFrom=0,petTimer=0,catHitW=44,catHitH=44;
+  let blinkAt=-Infinity,stretchAt=-Infinity,stretchQueued=false,stretchTimer=0,lastTap=-Infinity;
+  let pointerCat=null,lookAngle=0,lookWeight=0;
+  function catBlink(){
+    const age=cat.clock-blinkAt;
+    if(age<0||age>1.14)return 0;
+    return smooth(clamp(age/.35,0,1))*(1-smooth(clamp((age-.60)/.54,0,1)));
+  }
+  function catStretch(){
+    const age=cat.clock-stretchAt;
+    if(age<0||age>=2.0)return 0;
+    return smooth(clamp(age/.48,0,1))*(1-smooth(clamp((age-1.10)/.90,0,1)));
+  }
+  function catCanStretch(){
+    return !["jump-up","jump-down","crouch","land"].includes(cat.motion?.type);
+  }
+  function beginStretch(){
+    if(cat.clock-stretchAt<2)return;
+    if(!catCanStretch()){stretchQueued=true;return;}
+    stretchQueued=false;stretchAt=cat.clock;
+    if(reduced){
+      stretchAt=cat.clock-.65;draw();clearTimeout(stretchTimer);
+      stretchTimer=setTimeout(()=>{stretchAt=-Infinity;draw()},1400);
+    }
+  }
+  function catLook(dt){
+    let weight=0,target=0;
+    if(pointerCat&&cat.clock-pointerCat.at<3.5&&cat.sleep<.66&&cat.flight<.06){
+      const p=project(P(cat.x,cat.y+.56,cat.z)),dx=pointerCat.x-p.x,dy=pointerCat.y-p.y;
+      const dist=Math.hypot(dx,dy),reach=Math.max(90,scale*3.0);
+      if(dist<reach){
+        // Translate projected pointer position back onto the cat's floor plane.
+        const sx=dx/scale,sz=dy/(scale*sp);
+        const wx=cy*sx+sy*sz,wz=-sy*sx+cy*sz;
+        const gaze=dist<12?Math.PI/2:Math.atan2(wz,wx);
+        target=clamp(angleGap(cat.heading,gaze),-.85,.85);
+        weight=smooth(clamp((reach-dist)/(reach*.60),0,1));
+      }
+    }
+    const f=1-Math.exp(-dt*5.5);
+    lookAngle+=(target-lookAngle)*f;lookWeight+=(weight-lookWeight)*f;
+  }
+  scene.addEventListener("pointermove",e=>{
+    if(reduced||e.pointerType==="touch")return;
+    const r=scene.getBoundingClientRect();
+    pointerCat={x:e.clientX-r.left,y:e.clientY-r.top,at:cat.clock};
+  },{passive:true});
+  scene.addEventListener("pointerleave",()=>{pointerCat=null});
+  catPet.addEventListener("pointerenter",e=>{
+    if(!reduced&&e.pointerType!=="touch"&&cat.sleep<.74&&cat.clock-blinkAt>1.6)blinkAt=cat.clock;
+  });
+  function catAttention(){
+    const age=cat.clock-petAt;
+    if(age<0||age>=2.1)return 0;
+    if(age<.24)return petFrom+(1-petFrom)*smooth(age/.24);
+    return 1-smooth(clamp((age-.95)/1.15,0,1));
+  }
+  function petCat(){
+    // Keep the motion state machine intact, including jumps and naps.
+    petFrom=catAttention();petAt=cat.clock;
+    if(reduced){
+      petAt=cat.clock-.24;draw();clearTimeout(petTimer);
+      petTimer=setTimeout(()=>{petAt=-Infinity;draw()},1800);
+    }
+  }
+  catPet.addEventListener("click",()=>{
+    const now=performance.now();
+    if(now-lastTap<=420){lastTap=-Infinity;beginStretch();return}
+    lastTap=now;petCat();
+  });
   function catMotion(type,duration,step,done){
     cat.motion={type,duration:Math.max(.05,duration),elapsed:0,step,done};
   }
@@ -1368,7 +1440,11 @@ body{overflow-x:hidden}
     })),.85);
   }
   function updateCat(dt){
-    cat.clock+=dt;
+    cat.clock+=dt;catLook(dt);
+    if(stretchQueued&&catCanStretch())beginStretch();
+    // Rest, walk and turn timers pause during a deliberate stretch. Jumps
+    // always complete first and resume from their original trajectory.
+    if(cat.clock-stretchAt<2)return;
     if(!cat.motion)catWalk(-4.42,3.02,()=>catPause(.8,chooseGround));
     const m=cat.motion;if(!m)return;
     m.elapsed=Math.min(m.duration,m.elapsed+dt);
@@ -1413,9 +1489,14 @@ body{overflow-x:hidden}
   }
   function drawCat(){
     const t=cat.clock,cx=cat.x,cz=cat.z,heading=cat.heading,c=Math.cos(heading),si=Math.sin(heading),ground=cat.y,sz=1.29;
-    const sit=cat.sit,rest=cat.loaf,sleep=cat.sleep,walk=cat.walk,flight=cat.flight,cpitch=Math.cos(cat.pitch),spitch=Math.sin(cat.pitch),mix=(a,b,t)=>a+(b-a)*t;
+    const stretch=catStretch(),attention=catAttention()*(1-stretch),blink=catBlink();
+    const sit=cat.sit*(1-stretch),rest=cat.loaf*(1-stretch),sleep=cat.sleep*(1-.88*attention)*(1-stretch),walk=cat.walk*(1-stretch),flight=cat.flight,cpitch=Math.cos(cat.pitch),spitch=Math.sin(cat.pitch),mix=(a,b,t)=>a+(b-a)*t;
     const local=(x,y,z)=>{
+      // The familiar feline forward stretch: hips stay tall while shoulders
+      // sink and the front paws reach. The original mesh and gait stay intact.
+      const fore=clamp((x+.24)/.66,0,1);
       y*=1-.28*cat.crouch;
+      y*=1-.39*stretch*fore;x*=1+.13*stretch;
       const px=x*cpitch-y*spitch,py=x*spitch+y*cpitch;
       return P(cx+sz*(c*px-si*z),ground+sz*py,cz+sz*(si*px+c*z));
     };
@@ -1440,11 +1521,12 @@ body{overflow-x:hidden}
     ell(mix(.24-.12*sit,.19,rest),mix(.52+.045*sit,.29-.06*sleep,rest)+bob,0,mix(.23,.235,rest),mix(.28,.22,rest),mix(.215,.25,rest),95);
     ell(mix(.26-.1*sit,.22,rest),mix(.42+.07*sit,.20-.032*sleep,rest)+bob,.01,.16,mix(.18,.145,rest),.16,114);
     // Head turns slightly toward the viewer; the muzzle stays flat and round.
-    const turn=clamp(angleGap(heading,Math.PI/2),-.56,.56)+.12*Math.sin(t*.95)*(1-walk)*(1-sleep)+.20*sleep,hc=Math.cos(turn),hs=Math.sin(turn);
-    const headTilt=-.24*sleep,hp=Math.cos(headTilt),hq=Math.sin(headTilt);
+    const defaultTurn=clamp(angleGap(heading,Math.PI/2),-.56-.42*attention,.56+.42*attention)+.12*Math.sin(t*.95)*(1-walk)*(1-sleep)+.20*sleep;
+    const turn=mix(defaultTurn,lookAngle,.83*lookWeight*(1-attention)*(1-sleep)*(1-stretch)),hc=Math.cos(turn),hs=Math.sin(turn);
+    const headTilt=-.24*sleep+.12*attention-.12*stretch,hp=Math.cos(headTilt),hq=Math.sin(headTilt);
     const head=(x,y,z)=>{
       const px=hp*x-hq*y,py=hq*x+hp*y;
-      return local(mix(.41-.10*sit,.32-.105*sleep,rest)+hc*px-hs*z,mix(.79+.07*sit,.54-.235*sleep,rest)+bob+py,.10*sleep+hs*px+hc*z);
+      return local(mix(.41-.10*sit,.32-.105*sleep,rest)+hc*px-hs*z,mix(.79+.07*sit,.54-.235*sleep,rest)+bob+py+.045*attention,.10*sleep+hs*px+hc*z);
     };
     ell(0,0,0,.24,.245,.255,94,head);
     ell(.16,-.09,0,.11,.107,.168,115,head);
@@ -1458,16 +1540,16 @@ body{overflow-x:hidden}
     for(const x of [-.32,.22])for(const z of [-.14,.14]){
       const phase=gait+((x>0)===(z>0)?0:Math.PI),swing=.135*walk*Math.sin(phase),lift=.09*walk*Math.max(0,Math.cos(phase));
       const fore=x>0,hipY=mix(.43+bob+(fore?.045:-.17)*sit,.22,rest),
-        pawX=mix(x+swing+(fore?.11:.28)*sit+(fore?.23:-.20)*flight,fore?.265-.10*sleep:-.16,rest),
+        pawX=mix(x+swing+(fore?.11:.28)*sit+(fore?.23:-.20)*flight,fore?.265-.10*sleep:-.16,rest)+(fore?.28:-.06)*stretch,
         pawY=mix(.063+lift+(fore?.12:.20)*flight,.084+.018*sleep,rest),
-        kneeX=mix(x+swing*.48+(fore?.065:-.02)*sit,fore?.19:-.19,rest),
+        kneeX=mix(x+swing*.48+(fore?.065:-.02)*sit,fore?.19:-.19,rest)+(fore?.13:0)*stretch,
         kneeY=mix(.23+lift+(fore?.015:-.065)*sit+.15*flight,.135,rest),
         pz=z*(1-.25*rest);
       const hip=local(x,hipY,z),knee=local(kneeX,kneeY,pz),paw=local(pawX,pawY+.014,pz);
       beam(m,hip,knee,.084,89);beam(m,knee,paw,.068,91);ell(pawX+.033,pawY,pz,.112-.024*rest,.063,.08,104);
     }
     // Feline tail held high with a gently hooked tip, not trailing like a rodent.
-    const wag=.085*Math.sin(t*2.2)+.025*walk*Math.sin(gait);
+    const wag=.085*Math.sin(t*2.2)+.025*walk*Math.sin(gait)+.12*attention*Math.sin(t*7);
     const raised=[[-.43,.54,0],[-.55,.62,0],[-.65,.78,wag*.35],[-.67,1.02,wag*.65],[-.61,1.19,wag],[-.49,1.26,wag],[-.40,1.22,wag*.95]];
     const curled=[[-.43,.36,0],[-.57,.20,0],[-.64,.10,.10],[-.60,.083,.23],[-.48,.083,.33],[-.32,.10,.33],[-.23,.13,.29]];
     const curledNap=[[-.40,.26,0],[-.52,.15,.02],[-.56,.10,.16],[-.46,.08,.31],[-.27,.072,.37],[-.07,.073,.34],[.10,.09,.27]];
@@ -1481,14 +1563,15 @@ body{overflow-x:hidden}
         // Far eye is omitted from strong profile views.
         if(faceForward<.2 && side*(Math.cos(heading+turn))<0)continue;
         const p=project(head(.205,.027,side*.115));
-        if(sleep>.74){
-          // Closed eyes, not floating "zzz" decorations.
+        const eyeClose=Math.max(sleep,blink*(1-attention)*(1-stretch));
+        if(eyeClose>.74){
+          // Sleep and the slow, affectionate hover blink share a relaxed eye.
           const ex=Math.max(1,scale*.038),ey=Math.max(.3,scale*.009);
           ctx.strokeStyle="#373737";ctx.lineWidth=Math.max(.65,scale*.014);ctx.beginPath();
           ctx.moveTo(p.x-ex,p.y-ey);ctx.quadraticCurveTo(p.x,p.y+ey*2,p.x+ex,p.y-ey);ctx.stroke();
         }else{
-          ctx.fillStyle="#323232";ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(.8,scale*.026),Math.max(.35,scale*.037*(1-.9*sleep)),0,0,Math.PI*2);ctx.fill();
-          if(sleep<.25){ctx.fillStyle="#c7c7c7";ctx.beginPath();ctx.arc(p.x-.3,p.y-.55,Math.max(.32,scale*.009),0,Math.PI*2);ctx.fill()}
+          ctx.fillStyle="#323232";ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(.8,scale*.026),Math.max(.35,scale*.037*(1-.9*eyeClose)),0,0,Math.PI*2);ctx.fill();
+          if(eyeClose<.25){ctx.fillStyle="#c7c7c7";ctx.beginPath();ctx.arc(p.x-.3,p.y-.55,Math.max(.32,scale*.009),0,Math.PI*2);ctx.fill()}
         }
       }
       surface([head(.276,-.062,-.039),head(.276,-.062,.039),head(.278,-.112,0)],"#3c3c3c");
@@ -1496,6 +1579,23 @@ body{overflow-x:hidden}
         line3(head(.226,-.115-.025*j,side*.102),head(.15,-.105-.07*j,side*.31),"#828282",Math.max(.5,scale*.009));
       }
     }
+    const sleepFade=smooth(clamp((sleep-.68)/.29,0,1));
+    if(sleepFade>0){
+      const anchor=project(head(0,.30,0)),size=clamp(scale*.18,8,12);
+      ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+      for(let i=0;i<3;i++){
+        const phase=((t+i*.88)%2.64)/2.64;
+        const opacity=.55*sleepFade*Math.pow(Math.sin(Math.PI*phase),1.45);
+        ctx.globalAlpha=opacity;ctx.fillStyle="#6c6c6c";
+        ctx.font="500 "+(size*(.85+.35*phase))+"px "+'Menlo, Consolas, monospace';
+        ctx.fillText("z",anchor.x+5+phase*size*1.9,anchor.y-5-phase*size*3.7);
+      }
+      ctx.restore();
+    }
+    // A real keyboard-accessible target tracks the rendered cat without adding
+    // a visible button, labels, or a new interaction layer on the desk objects.
+    const center=project(local(0,mix(.58,.31,rest),0));
+    catPet.style.transform="translate3d("+(center.x-catHitW/2).toFixed(2)+"px,"+(center.y-catHitH/2).toFixed(2)+"px,0)";
   }
   function draw(){
     if(!w||!h)return;
@@ -1537,6 +1637,8 @@ body{overflow-x:hidden}
     for(const x of [-6.85,6.85])for(const y of [-2.12,6.60])for(const z of [-2.67,3.82])bound.push(mapped(P(x,y,z)));
     const left=Math.min(...bound.map(p=>p.x)),right=Math.max(...bound.map(p=>p.x)),top=Math.min(...bound.map(p=>p.y)),bottom=Math.max(...bound.map(p=>p.y));
     scale=Math.min(w/(right-left+.45),h/(bottom-top+.42));ox=w/2-scale*(left+right)/2;oy=h/2-scale*(top+bottom)/2;
+    catHitW=Math.max(44,scale*1.85);catHitH=Math.max(44,scale*1.5);
+    catPet.style.width=catHitW+"px";catPet.style.height=catHitH+"px";
     positionObjects();draw();
     if(cursorInitial){cursorPos={x:screenW*.60,y:screenH*.5};cursorInitial=false}else cursorPos={x:cursorPos.x/oldW*screenW,y:cursorPos.y/oldH*screenH};
     updateCursor(false);layoutFeed(false);
