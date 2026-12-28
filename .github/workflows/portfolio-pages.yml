@@ -5,7 +5,7 @@ on:
     - cron: '37 9 * * *'
   push:
     branches: [main]
-    paths: ['portfolio/**']
+    paths: ['portfolio/**', '.github/workflows/portfolio-pages.yml']
 permissions:
   contents: read
 concurrency:
@@ -21,11 +21,15 @@ jobs:
         run: |
           mkdir -p publish/assets
           cp portfolio/index.html publish/index.html
-          cp portfolio/assets/resume.pdf publish/assets/resume.pdf
+          cp -a portfolio/assets/. publish/assets/
+          cp portfolio/favicon.ico publish/favicon.ico
           cp portfolio/assets/resume.pdf publish/ayan-nair-resume.pdf
           touch publish/.nojekyll
       - name: Refresh Medium cards
-        run: python3 portfolio/scripts/refresh_medium.py --html publish/index.html
+        run: |
+          if ! python3 portfolio/scripts/refresh_medium.py --html publish/index.html; then
+            echo '::warning::Medium refresh unavailable; publishing approved article snapshot.'
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: publish
